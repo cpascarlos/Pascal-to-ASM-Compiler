@@ -23,25 +23,24 @@
 #include <cstdlib>
 
 using namespace std;
+enum OPREL = {equ, diff, infe, supe, inf, sup, unknown};
+char current, lookedAhead;                // Current char    
+int NLookedAhead=0;
 
-char current;				// Current car	
-char next;
-int avance=0;
-
-void ReadChar(void){		// Read character and skip spaces until 
-	if(avance>0){
-		current=next;
-		avance--;
-	} else {			// non space character is read
-		while(cin.get(current) && (current==' '||current=='\t'||current=='\n'))
-	   		cin.get(current);
-	}
+void ReadChar(void){
+    if(NLookedAhead>0){
+        current=lookedAhead;    // Char has already been read
+        NLookedAhead--;
+    }
+    else
+        // Read character and skip spaces until 
+        // non space character is read
+        while(cin.get(current) && (current==' '||current=='\t'||current=='\n'));
 }
 
-void LitAvance(void){
-	while(cin.get(next) && (next==' '||next=='\t'||next=='\n'))
-	   		cin.get(next);
-			avance++;
+void LookAhead(void){
+    while(cin.get(lookedAhead) && (lookedAhead==' '||lookedAhead=='\t'||lookedAhead=='\n'));
+    NLookedAhead++;
 }
 
 void Error(string s){
@@ -75,22 +74,78 @@ void Digit(void){
 //<Expression> ::= <ExpressionArithmétique> <SuiteExp>
 //<SuiteExp> ::= <OpérateurRelationnel> <ExpressionArithmétique> | ε
 //<OpérateurRelationnel> ::= '=' | '!=' | '<' | '<=' | '>=' | '>'
+// ArithmeticExpression := Term {AdditiveOperator Term}
 
-//<Expression> ::= <ExpressionArithmétique> | <ExpressionArithmétique> <OpérateurRelationnel> <ExpressionArithmétique> 
+//<Expression> ::= <ExpressionArithmétique> <SuiteExp>
 void Expression(void)
 {
 	ArithmeticExpression();
 	SuiteExp();
 }
 
-void SuiteExp() {
-	if(current=='<' || current=='>' || current=='!')
+OPREL OpérateurRelationnel(void)
+{
+	if(current=='<' || current=='>' || current=='!' || current=="=")
 	{
-		LitAvance();
-		if(next=='='){
-			
+		LookAhead();
+		if(current=='=' && lookedAhead=='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return equ;
 		}
-		else if (next>='0' && next<='9')
+		else if(current=='!' && lookedAhead=='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return diff;
+		}
+		else if(current=='<' && lookedAhead!='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return inf;
+		}
+		else if(current=='>' && lookedAhead!='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return sup;
+		}
+		else if(current=='<' && lookedAhead=='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return infe;
+		}
+		else if(current=='>' && lookedAhead=='=') 
+		{
+			ReadChar();
+			ReadChar();
+			return supe;
+		}
+		else	
+			Error("Opérateur Relationnel attendu");
+
+	} 
+	else	
+		Error("Opérateur Relationnel attendu");
+}
+
+void SuiteExp(OPREL) 
+{
+	if(current=='<' || current=='>' || current=='!' || current=="=")
+	{
+		oprel = OpérateurRelationnel();
+		if(lookedAhead=='='){
+			if (current=='<') 
+			{
+				cout << "\tpop %rbx"<<endl;	// get first operand
+				cout << "\tpop %rax"<<endl;	// get second operand
+				cout << "\tcmpq %rax, %rbx"
+			}
+		}
+		else if (lookedAhead>='0' && lookedAhead<='9')
 		{
 
 		}
@@ -99,6 +154,10 @@ void SuiteExp() {
 }
 
 void ArithmeticExpression(void);			// Called by Term() and calls Term()
+
+
+
+
 
 // Term := Digit | "(" ArithmeticExpression ")"
 void Term(void){
