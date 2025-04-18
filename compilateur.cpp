@@ -21,11 +21,13 @@
 #include <string>
 #include <iostream>
 #include <cstdlib>
+#include <set>
 
 using namespace std;
-enum OPREL = {equ, diff, infe, supe, inf, sup, unknown};
+enum OPREL {equ, diff, infe, supe, inf, sup, unknown};
 char current, lookedAhead;                // Current char    
 int NLookedAhead=0;
+unsigned long TagNumber=0;
 
 void ReadChar(void){
     if(NLookedAhead>0){
@@ -71,7 +73,7 @@ void Digit(void){
 		ReadChar();
 	}
 }
-//<Expression> ::= <ExpressionArithmétique> <SuiteExp>
+// Expression := SimpleExpression [Opérateur relationnel SimpleExpression]
 //<SuiteExp> ::= <OpérateurRelationnel> <ExpressionArithmétique> | ε
 //<OpérateurRelationnel> ::= '=' | '!=' | '<' | '<=' | '>=' | '>'
 // ArithmeticExpression := Term {AdditiveOperator Term}
@@ -79,13 +81,45 @@ void Digit(void){
 //<Expression> ::= <ExpressionArithmétique> <SuiteExp>
 void Expression(void)
 {
+	OPREL oprel;
 	ArithmeticExpression();
-	SuiteExp();
+	if(current=='='||current=='!'||current=='<'||current=='>'){
+		oprel=OpérateurRelationnel();
+		ArithmeticExpression();
+		cout << "\tpop %rbx"<<endl; // get first operand
+		cout << "\tpop %rax"<<endl; // get second operand
+		cout << "\tcmpq %rax, %rbx"<<endl;
+		if (oprel == equ) {
+			cout << "\tje Vrai" << ++TagNumber << endl;
+		}
+		else if (oprel == diff) {
+			cout << "\tjne Vrai" << ++TagNumber << endl;
+		}
+		else if (oprel == supe) {
+			cout << "\tjae Vrai" << ++TagNumber << endl;
+		}
+		else if (oprel == infe) {
+			cout << "\tjbe Vrai" << ++TagNumber << endl;
+		}
+		else if (oprel == inf) {
+			cout << "\tjb Vrai" << ++TagNumber << endl;
+		}
+		else if (oprel == sup) {
+			cout << "\tja Vrai" << ++TagNumber << endl;
+		}
+		else {
+			Error("Opérateur de comparaison inconnu");
+		}		
+		cout << "\tpush $0"<<endl;
+		cout << "\tjmp Suite"<<TagNumber<<endl;
+		cout << "Vrai"<<TagNumber<<":\tpush $1"<<endl;
+		cout << "Suite"<<TagNumber<<":"<<endl;
+	}
 }
 
 OPREL OpérateurRelationnel(void)
 {
-	if(current=='<' || current=='>' || current=='!' || current=="=")
+	if(current=='<' || current=='>' || current=='!' || current=='=')
 	{
 		LookAhead();
 		if(current=='=' && lookedAhead=='=') 
@@ -132,26 +166,7 @@ OPREL OpérateurRelationnel(void)
 		Error("Opérateur Relationnel attendu");
 }
 
-void SuiteExp(OPREL) 
-{
-	if(current=='<' || current=='>' || current=='!' || current=="=")
-	{
-		oprel = OpérateurRelationnel();
-		if(lookedAhead=='='){
-			if (current=='<') 
-			{
-				cout << "\tpop %rbx"<<endl;	// get first operand
-				cout << "\tpop %rax"<<endl;	// get second operand
-				cout << "\tcmpq %rax, %rbx"
-			}
-		}
-		else if (lookedAhead>='0' && lookedAhead<='9')
-		{
 
-		}
-	}
-	else 
-}
 
 void ArithmeticExpression(void);			// Called by Term() and calls Term()
 
