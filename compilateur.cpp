@@ -29,6 +29,10 @@ char current, lookedAhead;                // Current char
 int NLookedAhead=0;
 unsigned long TagNumber=0;
 
+void ArithmeticExpression(void);
+OPREL OpérateurRelationnel(void);
+
+
 void ReadChar(void){
     if(NLookedAhead>0){
         current=lookedAhead;    // Char has already been read
@@ -158,17 +162,23 @@ OPREL OpérateurRelationnel(void)
 			ReadChar();
 			return supe;
 		}
-		else	
+		else
+		{
+			return unknown;
 			Error("Opérateur Relationnel attendu");
+		}
 
 	} 
-	else	
+	else
+	{
+		return unknown;
 		Error("Opérateur Relationnel attendu");
+	}
 }
 
 
 
-void ArithmeticExpression(void);			// Called by Term() and calls Term()
+
 
 
 
@@ -195,7 +205,7 @@ void Term(void){
 void ArithmeticExpression(void){
 	char adop;
 	Term();
-	while(current=='+'||current=='-'){
+	while(current=='+'||current=='-'||current=='|'){
 		adop=current;		// Save operator in local variable
 		AdditiveOperator();
 		Term();
@@ -223,7 +233,7 @@ int main(void){	// First version : Source code on standard input and assembly co
 
 	// Let's proceed to the analysis and code production
 	ReadChar();
-	ArithmeticExpression();
+	Expression();
 	ReadChar();
 	// Trailer for the gcc assembler / linker
 	cout << "\tmovq %rbp, %rsp\t\t# Restore the position of the stack's top"<<endl;
