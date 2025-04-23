@@ -299,9 +299,28 @@ void AssignementStatement(void){
 	cout << "\tpop "<<variable<<endl;
 }
 
-// Statement := AssignementStatement
-void Statement(void){
-	AssignementStatement();
+// Statement := AssignementStatement | IfStatement | WhileStatement | ForStatement | BlockStatement
+void Statement(void)
+{
+	if(current==ID) 
+		AssignementStatement();
+	else if(current==KEYWORD)
+	{
+		IfStatement();
+	}
+	else
+		Error("Statement attendu, ben ben ben...")
+}
+
+// IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
+void IfStatement()
+{
+	if(YYText()=="IF")
+		yylex();
+	else 
+		Error("IF attendu skuanshsama.")
+	Expression();
+	cout << "\tpop %rax"<<endl;
 }
 
 // StatementPart := Statement {";" Statement} "."

@@ -25,6 +25,7 @@ alpha   [A-Za-z]
 digit   [0-9]
 number  {digit}+
 id	{alpha}({alpha}|{digit})*
+keyword	("IF"|"THEN"|"ELSE")
 addop	(\+|\-|\|\|)
 mulop	(\*|\/|%|\&\&)
 relop	(\<|\>|"=="|\<=|\>=|!=)
@@ -32,6 +33,7 @@ unknown [^\"A-Za-z0-9 \n\r\t\(\)\<\>\=\!\%\&\|\}\-\;\.]+
 
 %%
 
+{keyword}	return KEYWORD;
 {addop}		return ADDOP;
 {mulop}		return MULOP;
 {relop}		return RELOP;
@@ -43,7 +45,7 @@ unknown [^\"A-Za-z0-9 \n\r\t\(\)\<\>\=\!\%\&\|\}\-\;\.]+
 ","		return COMMA;
 ";"		return SEMICOLON;
 "."		return DOT;
-":="		return ASSIGN;
+":="	return ASSIGN;
 "("		return RPARENT;
 ")"		return LPARENT;
 "!"		return NOT;
