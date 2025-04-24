@@ -299,6 +299,75 @@ void AssignementStatement(void){
 	cout << "\tpop "<<variable<<endl;
 }
 
+void Statement(void);
+
+// WhileStatement := "WHILE" Expression "DO" Statement
+void WhileStatement(void)
+{
+	unsigned long WhileTag=0;
+	if(strcmp(lexer->YYText(),"WHILE")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		WhileTag++;
+	}
+	else 
+		Error("WHILE attendu.");
+	cout << "\tjmp Debut"<<WhileTag<<"\t# Premiere iteration de la boucle"<<endl;
+	cout << "Debut"<<WhileTag<<": \t\t\t# Début de la boucle"<<endl;
+	Expression();
+	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
+	cout << "\tcmpq $0, %rax"<<"\t# 0-0=0 | 0-(tout sauf 0)!=0"<<endl;
+	cout << "\tjnz Faire"<<WhileTag<<"\t# If not Zero"<<endl;
+	cout << "\tjmp Fin"<<WhileTag<<endl;
+	if(strcmp(lexer->YYText(),"DO")==0)
+	{
+		cout << "Faire"<<WhileTag<<": \t\t\t# True"<<endl;
+		current=(TOKEN) lexer->yylex();
+		Statement();
+	}
+	cout << "\tjnz Debut"<<WhileTag<<"\t# On recommence la boucle"<<endl;
+	cout << "Fin"<<WhileTag<<":"<<endl;
+}
+// IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
+void IfStatement()
+{
+	if(strcmp(lexer->YYText(),"IF")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
+	else 
+		Error("IF attendu skuanshsama.");
+	Expression();
+	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
+	cout << "\tcmpq $0, %rax"<<"\t# 0-0=0 | 0-(tout sauf 0)!=0"<<endl;
+	cout << "\tjnz Vrai"<<++TagNumber<<"\t# If not Zero"<<endl;
+	cout << "\tjmp Suite"<<TagNumber<<endl;
+	if(strcmp(lexer->YYText(),"THEN")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		cout << "Vrai"<<TagNumber<<": \t\t\t# True"<<endl;
+		Statement();
+		cout << "\tjmp Fin"<<TagNumber<<endl;
+	}
+	else
+		Error("THEN attendu après le IF...");
+
+	if(strcmp(lexer->YYText(),"ELSE")==0)
+	{
+		cout << "Suite"<<TagNumber<<":"<<endl;
+		current=(TOKEN) lexer->yylex();
+		Statement();
+		cout << "\tjmp Fin"<<TagNumber<<endl;
+	}
+	else 
+	{
+		cout << "Suite"<<TagNumber<<": \t\t\t# Pas de ELSE, on passe."<<endl;
+		cout << "\tjmp Fin"<<TagNumber<<endl;
+	}
+	cout << "Fin"<<TagNumber<<":"<<endl;
+
+}
+
 // Statement := AssignementStatement | IfStatement | WhileStatement | ForStatement | BlockStatement
 void Statement(void)
 {
@@ -306,21 +375,13 @@ void Statement(void)
 		AssignementStatement();
 	else if(current==KEYWORD)
 	{
-		IfStatement();
+		if(strcmp(lexer->YYText(),"IF")==0)
+			IfStatement();
+		else if(strcmp(lexer->YYText(),"WHILE")==0)
+			WhileStatement();
 	}
 	else
-		Error("Statement attendu, ben ben ben...")
-}
-
-// IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
-void IfStatement()
-{
-	if(YYText()=="IF")
-		yylex();
-	else 
-		Error("IF attendu skuanshsama.")
-	Expression();
-	cout << "\tpop %rax"<<endl;
+		Error("Statement attendu, ben ben ben...");
 }
 
 // StatementPart := Statement {";" Statement} "."
