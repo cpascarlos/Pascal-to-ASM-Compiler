@@ -415,14 +415,14 @@ struct yy_trans_info
 	flex_int32_t yy_verify;
 	flex_int32_t yy_nxt;
 	};
-static const flex_int16_t yy_accept[53] =
+static const flex_int16_t yy_accept[58] =
     {   0,
         0,    0,   21,   19,   17,   16,   20,    3,   20,   14,
        15,    3,    2,   10,    2,   12,    5,   19,   11,    4,
-       20,    4,    6,    6,    6,    6,    6,    6,    8,    9,
-       20,   20,   19,   17,    4,    0,    3,   18,    5,   13,
-        6,    1,    6,    6,    6,    2,    7,    6,    6,    6,
-        6,    0
+       20,    4,    6,    6,    6,    6,    6,    6,    6,    8,
+        9,   20,   20,   19,   17,    4,    0,    3,   18,    5,
+       13,    6,    6,    1,    6,    6,    6,    6,    2,    7,
+        6,    6,    6,    6,    6,    6,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -433,14 +433,14 @@ static const YY_CHAR yy_ec[256] =
         1,    2,    4,    5,    1,    1,    6,    7,    1,    8,
         9,   10,   11,   12,   13,   14,   15,   16,   16,   16,
        16,   16,   16,   16,   16,   16,   16,   17,   18,   19,
-       20,   21,    1,    1,   22,   22,   22,   23,   24,   25,
-       22,   26,   27,   22,   22,   28,   22,   29,   30,   22,
-       22,   22,   31,   32,   22,   22,   33,   22,   22,   22,
-       34,    1,   35,    1,    1,    1,   22,   22,   22,   22,
+       20,   21,    1,    1,   22,   23,   22,   24,   25,   26,
+       27,   28,   29,   22,   22,   30,   22,   31,   32,   22,
+       22,   22,   33,   34,   22,   22,   35,   22,   22,   22,
+       36,    1,   37,    1,    1,    1,   22,   22,   22,   22,
 
        22,   22,   22,   22,   22,   22,   22,   22,   22,   22,
        22,   22,   22,   22,   22,   22,   22,   22,   22,   22,
-       22,   22,    1,   36,   37,    1,    1,    1,    1,    1,
+       22,   22,    1,   38,   39,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
@@ -457,64 +457,66 @@ static const YY_CHAR yy_ec[256] =
         1,    1,    1,    1,    1
     } ;
 
-static const YY_CHAR yy_meta[38] =
+static const YY_CHAR yy_meta[40] =
     {   0,
         1,    2,    3,    2,    3,    2,    2,    2,    2,    1,
         1,    1,    2,    2,    1,    4,    1,    2,    2,    2,
         2,    4,    4,    4,    4,    4,    4,    4,    4,    4,
-        4,    4,    4,    1,    1,    2,    2
+        4,    4,    4,    4,    4,    1,    1,    2,    2
     } ;
 
-static const flex_int16_t yy_base[56] =
+static const flex_int16_t yy_base[61] =
     {   0,
-        0,    0,   70,    0,   36,   49,    0,   71,   61,   57,
-       71,    0,    0,    0,   71,   71,   50,   45,   71,   44,
-       43,   42,    0,   31,   32,   34,   32,   31,    0,    0,
-       20,   71,    0,   38,   71,   50,   71,   71,   38,   71,
-        0,    0,   22,   28,   24,   71,   71,   26,   20,   20,
-       23,   71,   45,   41,   40
+        0,    0,   78,    0,   38,   57,    0,   79,   69,   65,
+       79,    0,    0,    0,   79,   79,   58,   53,   79,   52,
+       51,   50,    0,   44,   36,   12,   41,   38,   37,    0,
+        0,   26,   79,    0,   42,   79,   58,   79,   79,   46,
+       79,    0,   34,    0,   27,   35,   33,   28,   79,   79,
+       27,   30,   23,   23,   21,   26,   79,   49,   45,   44
     } ;
 
-static const flex_int16_t yy_def[56] =
+static const flex_int16_t yy_def[61] =
     {   0,
-       52,    1,   52,   53,   52,   52,   54,   52,   52,   52,
-       52,   53,   53,   53,   52,   52,   52,   53,   52,   52,
-       52,   52,   55,   55,   55,   55,   55,   55,   53,   53,
-       52,   52,   53,   52,   52,   54,   52,   52,   52,   52,
-       55,   55,   55,   55,   55,   52,   52,   55,   55,   55,
-       55,    0,   52,   52,   52
+       57,    1,   57,   58,   57,   57,   59,   57,   57,   57,
+       57,   58,   58,   58,   57,   57,   57,   58,   57,   57,
+       57,   57,   60,   60,   60,   60,   60,   60,   60,   58,
+       58,   57,   57,   58,   57,   57,   59,   57,   57,   57,
+       57,   60,   60,   60,   60,   60,   60,   60,   57,   57,
+       60,   60,   60,   60,   60,   60,    0,   57,   57,   57
     } ;
 
-static const flex_int16_t yy_nxt[109] =
+static const flex_int16_t yy_nxt[119] =
     {   0,
         4,    5,    5,    6,    7,    8,    9,   10,   11,   12,
        13,   14,   15,   16,   12,   17,   18,   19,   20,   21,
-       22,   23,   24,   25,   23,   23,   26,   23,   23,   23,
-       23,   27,   28,   29,   30,   31,   32,   34,   34,   34,
-       34,   36,   36,   41,   36,   33,   42,   51,   42,   42,
-       50,   49,   48,   39,   47,   46,   45,   44,   42,   43,
-       42,   35,   35,   35,   40,   39,   38,   37,   35,   52,
-        3,   52,   52,   52,   52,   52,   52,   52,   52,   52,
-       52,   52,   52,   52,   52,   52,   52,   52,   52,   52,
-       52,   52,   52,   52,   52,   52,   52,   52,   52,   52,
+       22,   23,   24,   25,   26,   23,   23,   23,   27,   23,
+       23,   23,   23,   28,   29,   30,   31,   32,   33,   35,
+       35,   45,   46,   35,   35,   37,   37,   42,   37,   34,
+       44,   44,   56,   44,   44,   55,   54,   53,   44,   52,
+       51,   40,   50,   49,   48,   47,   44,   44,   43,   36,
+       36,   36,   41,   40,   39,   38,   36,   57,    3,   57,
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
 
-       52,   52,   52,   52,   52,   52,   52,   52
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
+       57,   57,   57,   57,   57,   57,   57,   57
     } ;
 
-static const flex_int16_t yy_chk[109] =
+static const flex_int16_t yy_chk[119] =
     {   0,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
-        1,    1,    1,    1,    1,    1,    1,    5,    5,   34,
-       34,   54,   54,   55,   54,   53,   51,   50,   49,   48,
-       45,   44,   43,   39,   36,   31,   28,   27,   26,   25,
-       24,   22,   21,   20,   18,   17,   10,    9,    6,    3,
-       52,   52,   52,   52,   52,   52,   52,   52,   52,   52,
-       52,   52,   52,   52,   52,   52,   52,   52,   52,   52,
-       52,   52,   52,   52,   52,   52,   52,   52,   52,   52,
+        1,    1,    1,    1,    1,    1,    1,    1,    1,    5,
+        5,   26,   26,   35,   35,   59,   59,   60,   59,   58,
+       56,   55,   54,   53,   52,   51,   48,   47,   46,   45,
+       43,   40,   37,   32,   29,   28,   27,   25,   24,   22,
+       21,   20,   18,   17,   10,    9,    6,    3,   57,   57,
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
 
-       52,   52,   52,   52,   52,   52,   52,   52
+       57,   57,   57,   57,   57,   57,   57,   57,   57,   57,
+       57,   57,   57,   57,   57,   57,   57,   57
     } ;
 
 /* Table of booleans, true if rule could match eol. */
@@ -552,8 +554,8 @@ static const flex_int16_t yy_rule_linenum[20] =
 
 using namespace std;
 
-#line 556 "tokeniser.cpp"
-#line 557 "tokeniser.cpp"
+#line 558 "tokeniser.cpp"
+#line 559 "tokeniser.cpp"
 
 #define INITIAL 0
 
@@ -748,7 +750,7 @@ YY_DECL
 #line 34 "tokeniser.l"
 
 
-#line 752 "tokeniser.cpp"
+#line 754 "tokeniser.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -777,13 +779,13 @@ yy_match:
 			while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 				{
 				yy_current_state = (int) yy_def[yy_current_state];
-				if ( yy_current_state >= 53 )
+				if ( yy_current_state >= 58 )
 					yy_c = yy_meta[yy_c];
 				}
 			yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
 			++yy_cp;
 			}
-		while ( yy_base[yy_current_state] != 71 );
+		while ( yy_base[yy_current_state] != 79 );
 
 yy_find_action:
 /* %% [10.0] code to find the action number goes here */
@@ -952,7 +954,7 @@ YY_RULE_SETUP
 #line 68 "tokeniser.l"
 ECHO;
 	YY_BREAK
-#line 956 "tokeniser.cpp"
+#line 958 "tokeniser.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -1389,7 +1391,7 @@ int yyFlexLexer::yy_get_next_buffer()
 		while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 			{
 			yy_current_state = (int) yy_def[yy_current_state];
-			if ( yy_current_state >= 53 )
+			if ( yy_current_state >= 58 )
 				yy_c = yy_meta[yy_c];
 			}
 		yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
@@ -1422,11 +1424,11 @@ int yyFlexLexer::yy_get_next_buffer()
 	while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 		{
 		yy_current_state = (int) yy_def[yy_current_state];
-		if ( yy_current_state >= 53 )
+		if ( yy_current_state >= 58 )
 			yy_c = yy_meta[yy_c];
 		}
 	yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
-	yy_is_jam = (yy_current_state == 52);
+	yy_is_jam = (yy_current_state == 57);
 
 		return yy_is_jam ? 0 : yy_current_state;
 }

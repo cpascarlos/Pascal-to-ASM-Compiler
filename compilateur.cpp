@@ -301,14 +301,39 @@ void AssignementStatement(void){
 
 void Statement(void);
 
+// BlockStatement := "BEGIN" Statement { ";" Statement } "END"
+void BlockStatement(void)
+{
+	if(strcmp(lexer->YYText(),"BEGIN")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
+	else 
+		Error("BEGIN attendu.");
+	Statement();
+	while(current==SEMICOLON)
+	{
+		current=(TOKEN) lexer->yylex();
+		Statement();
+	}
+	if(strcmp(lexer->YYText(),"END")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
+	else 
+		Error("END attendu.");
+}
+
+
 // WhileStatement := "WHILE" Expression "DO" Statement
 void WhileStatement(void)
 {
-	unsigned long WhileTag=0;
+	unsigned long WhileTag=TagNumber;
 	if(strcmp(lexer->YYText(),"WHILE")==0)
 	{
 		current=(TOKEN) lexer->yylex();
 		WhileTag++;
+		TagNumber++;
 	}
 	else 
 		Error("WHILE attendu.");
@@ -379,6 +404,8 @@ void Statement(void)
 			IfStatement();
 		else if(strcmp(lexer->YYText(),"WHILE")==0)
 			WhileStatement();
+		else if(strcmp(lexer->YYText(),"BEGIN")==0)
+			BlockStatement();
 	}
 	else
 		Error("Statement attendu, ben ben ben...");
