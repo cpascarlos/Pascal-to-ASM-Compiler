@@ -353,6 +353,53 @@ void WhileStatement(void)
 	cout << "\tjnz Debut"<<WhileTag<<"\t# On recommence la boucle"<<endl;
 	cout << "Fin"<<WhileTag<<":"<<endl;
 }
+
+
+// ForStatement := "FOR" AssignementStatement "TO" Expression "DO" Statement
+void ForStatement(void)
+{
+	unsigned long ForTag=TagNumber;
+	if(strcmp(lexer->YYText(),"FOR")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		ForTag++;
+		TagNumber++;
+	}
+	else 
+		Error("FOR attendu.");
+	string assignVariable = lexer->YYText();
+	AssignementStatement();
+	if(strcmp(lexer->YYText(),"TO")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
+	else 
+		Error("TO attendu.");
+	cout << "\tjmp Debut"<<ForTag<<"\t# Premiere iteration de la boucle"<<endl;
+	cout << "Debut"<<ForTag<<": \t\t\t# Début de la boucle"<<endl;
+	Expression();
+	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
+	cout << "\tcmpq $0, %rax"<<"\t# 0=0 | 0!=1"<<endl;
+	cout << "\tje Faire"<<ForTag<<"\t# If Equal"<<endl;
+	cout << "\tjmp Fin"<<ForTag<<endl;
+	if(strcmp(lexer->YYText(),"DO")==0)
+	{
+		cout << "Faire"<<ForTag<<": \t\t\t# True"<<endl;
+		current=(TOKEN) lexer->yylex();
+		Statement();
+	}
+	else 
+		Error("DO attendu.");
+	cout << "\tpush " << assignVariable << endl;
+	cout << "\tpop %rax"<<"\t# "<<endl;
+	cout << "\taddq $1, %rax" << endl;
+	cout << "\tpush %rax" << endl;
+	cout << "\tpop " << assignVariable << endl;
+	cout << "\tjnz Debut"<<ForTag<<"\t# On recommence la boucle"<<endl;
+	cout << "Fin"<<ForTag<<":"<<endl;
+}
+
+
 // IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
 void IfStatement()
 {
@@ -406,6 +453,8 @@ void Statement(void)
 			WhileStatement();
 		else if(strcmp(lexer->YYText(),"BEGIN")==0)
 			BlockStatement();
+		else if(strcmp(lexer->YYText(),"FOR")==0)
+			ForStatement();
 	}
 	else
 		Error("Statement attendu, ben ben ben...");
