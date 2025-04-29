@@ -1,5 +1,9 @@
 [a,b]
-b:=0;
-FOR a:=1 TO a==2
-DO
-    b := (b+1).
+BEGIN 
+    b:=5;
+END;
+IF b==5
+THEN
+    b:=(b+1);
+DISPLAY b;
+DISPLAY b+1.

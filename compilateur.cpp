@@ -31,6 +31,7 @@ using namespace std;
 enum OPREL {EQU, DIFF, INF, SUP, INFE, SUPE, WTFR};
 enum OPADD {ADD, SUB, OR, WTFA};
 enum OPMUL {MUL, DIV, MOD, AND ,WTFM};
+enum TYPE  {UNSIGNED_INT, BOOL, UNKNOWN_TYPE};
 
 TOKEN current;				// Current token
 
@@ -74,22 +75,25 @@ void Error(string s){
 // Letter := "a"|...|"z"
 	
 		
-void Identifier(void){
+TYPE Identifier(void){
 	cout << "\tpush "<<lexer->YYText()<<endl;
 	current=(TOKEN) lexer->yylex();
+	return UNSIGNED_INT;
 }
 
-void Number(void){
+TYPE Number(void){
 	cout <<"\tpush $"<<atoi(lexer->YYText())<<endl;
 	current=(TOKEN) lexer->yylex();
+	return UNSIGNED_INT;
 }
 
-void Expression(void);			// Called by Term() and calls Term()
+TYPE Expression(void);			// Called by Term() and calls Term()
 
-void Factor(void){
+TYPE Factor(void){
+	TYPE FactorType;
 	if(current==RPARENT){
 		current=(TOKEN) lexer->yylex();
-		Expression();
+		FactorType = Expression();
 		if(current!=LPARENT)
 			Error("')' était attendu");		// ")" expected
 		else
@@ -97,12 +101,13 @@ void Factor(void){
 	}
 	else 
 		if (current==NUMBER)
-			Number();
+			FactorType = Number();
 	     	else
 				if(current==ID)
-					Identifier();
+					FactorType = Identifier();
 				else
 					Error("'(' ou chiffre ou lettre attendue");
+	return FactorType;
 }
 
 // MultiplicativeOperator := "*" | "/" | "%" | "&&"
@@ -122,12 +127,17 @@ OPMUL MultiplicativeOperator(void){
 }
 
 // Term := Factor {MultiplicativeOperator Factor}
-void Term(void){
+TYPE Term(void){
 	OPMUL mulop;
-	Factor();
+	TYPE TermType1,TermType2;
+	TermType1 = Factor();
 	while(current==MULOP){
 		mulop=MultiplicativeOperator();		// Save operator in local variable
-		Factor();
+		TermType2 = Factor();
+		if(TermType1!=TermType2)
+		{
+			Error("Les 2 opérandes ne sont pas du même type.");
+		}
 		cout << "\tpop %rbx"<<endl;	// get first operand
 		cout << "\tpop %rax"<<endl;	// get second operand
 		switch(mulop){
@@ -153,6 +163,7 @@ void Term(void){
 				Error("opérateur multiplicatif attendu");
 		}
 	}
+	return TermType1;
 }
 
 // AdditiveOperator := "+" | "-" | "||"
@@ -170,12 +181,17 @@ OPADD AdditiveOperator(void){
 }
 
 // SimpleExpression := Term {AdditiveOperator Term}
-void SimpleExpression(void){
+TYPE SimpleExpression(void){
 	OPADD adop;
-	Term();
+	TYPE TermType1,TermType2;
+	TermType1=Term();
 	while(current==ADDOP){
 		adop=AdditiveOperator();		// Save operator in local variable
-		Term();
+		TermType2=Term();
+		if(TermType1!=TermType2)
+		{
+			Error("Les 2 opérandes ne sont pas du même type.");
+		};
 		cout << "\tpop %rbx"<<endl;	// get first operand
 		cout << "\tpop %rax"<<endl;	// get second operand
 		switch(adop){
@@ -184,7 +200,7 @@ void SimpleExpression(void){
 				break;			
 			case ADD:
 				cout << "\taddq	%rbx, %rax\t# ADD"<<endl;	// add both operands
-				break;			
+				break;		
 			case SUB:	
 				cout << "\tsubq	%rbx, %rax\t# SUB"<<endl;	// substract both operands
 				break;
@@ -193,14 +209,14 @@ void SimpleExpression(void){
 		}
 		cout << "\tpush %rax"<<endl;			// store result
 	}
-
+	return TermType1;
 }
 
 // DeclarationPart := "[" Ident {"," Ident} "]"
 void DeclarationPart(void){
 	if(current!=RBRACKET)
 		Error("caractère '[' attendu");
-	cout << "\t.data"<<endl;
+	
 	cout << "\t.align 8"<<endl;
 	
 	current=(TOKEN) lexer->yylex();
@@ -243,12 +259,15 @@ OPREL RelationalOperator(void){
 }
 
 // Expression := SimpleExpression [RelationalOperator SimpleExpression]
-void Expression(void){
+TYPE Expression(void){
+	TYPE type1, type2;
 	OPREL oprel;
-	SimpleExpression();
+	type1=SimpleExpression();
 	if(current==RELOP){
 		oprel=RelationalOperator();
-		SimpleExpression();
+		type2=SimpleExpression();
+		if(type2!=type1)
+			Error("types incompatibles pour la comparaison");
 		cout << "\tpop %rax"<<endl;
 		cout << "\tpop %rbx"<<endl;
 		cout << "\tcmpq %rax, %rbx"<<endl;
@@ -278,12 +297,16 @@ void Expression(void){
 		cout << "\tjmp Suite"<<TagNumber<<endl;
 		cout << "Vrai"<<TagNumber<<":\tpush $0xFFFFFFFFFFFFFFFF\t\t# True"<<endl;	
 		cout << "Suite"<<TagNumber<<":"<<endl;
+		return BOOL;
 	}
+	return type1;
 }
+
 
 // AssignementStatement := Identifier ":=" Expression
 void AssignementStatement(void){
 	string variable;
+	TYPE type1,type2;
 	if(current!=ID)
 		Error("Identificateur attendu");
 	if(!IsDeclared(lexer->YYText())){
@@ -291,15 +314,35 @@ void AssignementStatement(void){
 		exit(-1);
 	}
 	variable=lexer->YYText();
-	current=(TOKEN) lexer->yylex();
+	type1 = Identifier();
+	//current=(TOKEN) lexer->yylex();
 	if(current!=ASSIGN)
 		Error("caractères ':=' attendus");
 	current=(TOKEN) lexer->yylex();
-	Expression();
+	type2 = Expression();
+	if (type1!=type2)
+		Error("C'est pas le même type chef.");
 	cout << "\tpop "<<variable<<endl;
 }
 
 void Statement(void);
+
+
+void DisplayStatement(void)
+{
+	if(strcmp(lexer->YYText(),"DISPLAY")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
+	else 
+		Error("DISPLAY attendu.");
+	Expression();
+	cout << "\tpop %rdx # The value to be displayed"<< endl;
+	cout << "\tmovq $FormatString1, %rsi    # \"%llu\\n\""<<endl;
+	cout << "\tmovl    $1, %edi"<<endl;
+	cout <<"\tmovl    $0, %eax"<<endl;
+	cout<<"\tcall    __printf_chk@PLT"<<endl;
+}
 
 // BlockStatement := "BEGIN" Statement { ";" Statement } "END"
 void BlockStatement(void)
@@ -329,6 +372,7 @@ void BlockStatement(void)
 void WhileStatement(void)
 {
 	unsigned long WhileTag=TagNumber;
+	TYPE typeexp;
 	if(strcmp(lexer->YYText(),"WHILE")==0)
 	{
 		current=(TOKEN) lexer->yylex();
@@ -339,7 +383,9 @@ void WhileStatement(void)
 		Error("WHILE attendu.");
 	cout << "\tjmp Debut"<<WhileTag<<"\t# Premiere iteration de la boucle"<<endl;
 	cout << "Debut"<<WhileTag<<": \t\t\t# Début de la boucle"<<endl;
-	Expression();
+	typeexp = Expression();
+	if (typeexp != BOOL)
+		Error("Expression non booléenne");
 	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
 	cout << "\tcmpq $0, %rax"<<"\t# 0-0=0 | 0-(tout sauf 0)!=0"<<endl;
 	cout << "\tjnz Faire"<<WhileTag<<"\t# If not Zero"<<endl;
@@ -403,13 +449,16 @@ void ForStatement(void)
 // IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
 void IfStatement()
 {
+	TYPE typeexp;
 	if(strcmp(lexer->YYText(),"IF")==0)
 	{
 		current=(TOKEN) lexer->yylex();
 	}
 	else 
 		Error("IF attendu skuanshsama.");
-	Expression();
+	typeexp = Expression();
+	if (typeexp != BOOL)
+		Error("Expression non booléenne");
 	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
 	cout << "\tcmpq $0, %rax"<<"\t# 0-0=0 | 0-(tout sauf 0)!=0"<<endl;
 	cout << "\tjnz Vrai"<<++TagNumber<<"\t# If not Zero"<<endl;
@@ -455,6 +504,8 @@ void Statement(void)
 			BlockStatement();
 		else if(strcmp(lexer->YYText(),"FOR")==0)
 			ForStatement();
+		else if(strcmp(lexer->YYText(),"DISPLAY")==0)
+			DisplayStatement();
 	}
 	else
 		Error("Statement attendu, ben ben ben...");
@@ -486,6 +537,8 @@ void Program(void){
 int main(void){	// First version : Source code on standard input and assembly code on standard output
 	// Header for gcc assembler / linker
 	cout << "\t\t\t# This code was produced by the CERI Compiler"<<endl;
+	cout << "\t.data"<<endl;
+	cout << "FormatString1:    .string \"%llu\\n\n\"    # used by printf to display 64-bit unsigned integers"<<endl;
 	// Let's proceed to the analysis and code production
 	current=(TOKEN) lexer->yylex();
 	Program();
