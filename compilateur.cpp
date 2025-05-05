@@ -212,14 +212,18 @@ TYPE SimpleExpression(void){
 	return TermType1;
 }
 
-// DeclarationPart := "[" Ident {"," Ident} "]"
-void DeclarationPart(void){
-	if(current!=RBRACKET)
-		Error("caractère '[' attendu");
+// VarDeclarationPart := "VAR" VarDeclaration {";" VarDeclaration} "."
+// VarDeclaration := Ident {"," Ident} ":" Type
+void VarDeclarationPart(void)
+{
+	if(strcmp(lexer->YYText(),"VAR")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+	}
 	
 	cout << "\t.align 8"<<endl;
 	
-	current=(TOKEN) lexer->yylex();
+	//current=(TOKEN) lexer->yylex();
 	if(current!=ID)
 		Error("Un identificater était attendu");
 	cout << lexer->YYText() << ":\t.quad 0"<<endl;

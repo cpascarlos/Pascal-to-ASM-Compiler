@@ -25,7 +25,7 @@ alpha   [A-Za-z]
 digit   [0-9]
 number  {digit}+
 id	{alpha}({alpha}|{digit})*
-keyword	("IF"|"THEN"|"ELSE"|"WHILE"|"DO"|"BEGIN"|"END"|"FOR"|"TO"|"DOWNTO"|"DISPLAY")
+keyword	("IF"|"THEN"|"ELSE"|"WHILE"|"DO"|"BEGIN"|"END"|"FOR"|"TO"|"DOWNTO"|"DISPLAY"|"VAR")
 addop	(\+|\-|\|\|)
 mulop	(\*|\/|%|\&\&)
 relop	(\<|\>|"=="|\<=|\>=|!=)
