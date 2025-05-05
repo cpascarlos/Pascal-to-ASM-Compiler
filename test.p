@@ -1,9 +1,3 @@
 [a,b]
-BEGIN 
-    b:=5;
-END;
-IF b==5
-THEN
-    b:=(b+1);
-DISPLAY b;
-DISPLAY b+1.
+FOR a:=10 DOWNTO a<=5 STEP 2 DO
+    DISPLAY a.

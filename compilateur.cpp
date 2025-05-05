@@ -405,6 +405,8 @@ void WhileStatement(void)
 void ForStatement(void)
 {
 	unsigned long ForTag=TagNumber;
+	bool order = false; // false = TO | true = DOWNTO
+	string step = "1";
 	if(strcmp(lexer->YYText(),"FOR")==0)
 	{
 		current=(TOKEN) lexer->yylex();
@@ -418,6 +420,12 @@ void ForStatement(void)
 	if(strcmp(lexer->YYText(),"TO")==0)
 	{
 		current=(TOKEN) lexer->yylex();
+		order = false;
+	}
+	else if(strcmp(lexer->YYText(),"DOWNTO")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		order = true;
 	}
 	else 
 		Error("TO attendu.");
@@ -428,6 +436,12 @@ void ForStatement(void)
 	cout << "\tcmpq $0, %rax"<<"\t# 0=0 | 0!=1"<<endl;
 	cout << "\tje Faire"<<ForTag<<"\t# If Equal"<<endl;
 	cout << "\tjmp Fin"<<ForTag<<endl;
+	if(strcmp(lexer->YYText(),"STEP")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		step = lexer->YYText();
+		current=(TOKEN) lexer->yylex();
+	}
 	if(strcmp(lexer->YYText(),"DO")==0)
 	{
 		cout << "Faire"<<ForTag<<": \t\t\t# True"<<endl;
@@ -438,7 +452,8 @@ void ForStatement(void)
 		Error("DO attendu.");
 	cout << "\tpush " << assignVariable << endl;
 	cout << "\tpop %rax"<<"\t# "<<endl;
-	cout << "\taddq $1, %rax" << endl;
+	if(order) cout << "\tsubq $"<<step<<", %rax" << endl;
+	else cout << "\taddq $"<<step<<", %rax" << endl;
 	cout << "\tpush %rax" << endl;
 	cout << "\tpop " << assignVariable << endl;
 	cout << "\tjnz Debut"<<ForTag<<"\t# On recommence la boucle"<<endl;
@@ -508,7 +523,7 @@ void Statement(void)
 			DisplayStatement();
 	}
 	else
-		Error("Statement attendu, ben ben ben...");
+		Error("Statement attendu...");
 }
 
 // StatementPart := Statement {";" Statement} "."
