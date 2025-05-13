@@ -1,3 +1,5 @@
-[a,b]
-FOR a:=10 DOWNTO a<=5 STEP 2 DO
+VAR
+    a,b : INTEGER.
+a:=1;
+IF a==1 THEN
     DISPLAY a.

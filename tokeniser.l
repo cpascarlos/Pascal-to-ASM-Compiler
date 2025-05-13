@@ -44,6 +44,7 @@ unknown [^\"A-Za-z0-9 \n\r\t\(\)\<\>\=\!\%\&\|\}\-\;\.]+
 "]"		return LBRACKET;
 ","		return COMMA;
 ";"		return SEMICOLON;
+":"     return COLON;
 "."		return DOT;
 ":="	return ASSIGN;
 "("		return RPARENT;

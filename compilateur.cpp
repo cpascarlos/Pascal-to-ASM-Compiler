@@ -22,6 +22,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <set>
+#include <map>
 #include <FlexLexer.h>
 #include "tokeniser.h"
 #include <cstring>
@@ -42,8 +43,8 @@ FlexLexer* lexer = new yyFlexLexer; // This is the flex tokeniser
 // and lexer->YYText() returns the lexicon entry as a string
 
 	
-set<string> DeclaredVariables;
-unsigned long TagNumber=0;
+map<string, enum TYPE> DeclaredVariables;
+unsigned long long TagNumber=0;
 
 bool IsDeclared(const char *id){
 	return DeclaredVariables.find(id)!=DeclaredVariables.end();
@@ -212,33 +213,57 @@ TYPE SimpleExpression(void){
 	return TermType1;
 }
 
-// VarDeclarationPart := "VAR" VarDeclaration {";" VarDeclaration} "."
 // VarDeclaration := Ident {"," Ident} ":" Type
-void VarDeclarationPart(void)
+void VarDeclaration(void)
 {
-	if(strcmp(lexer->YYText(),"VAR")==0)
-	{
-		current=(TOKEN) lexer->yylex();
-	}
-	
-	cout << "\t.align 8"<<endl;
-	
-	//current=(TOKEN) lexer->yylex();
+	TYPE type;
+	set<string> idents;
+
 	if(current!=ID)
 		Error("Un identificater était attendu");
-	cout << lexer->YYText() << ":\t.quad 0"<<endl;
-	DeclaredVariables.insert(lexer->YYText());
+	idents.insert(lexer->YYText());
 	current=(TOKEN) lexer->yylex();
 	while(current==COMMA){
 		current=(TOKEN) lexer->yylex();
 		if(current!=ID)
 			Error("Un identificateur était attendu");
-		cout << lexer->YYText() << ":\t.quad 0"<<endl;
-		DeclaredVariables.insert(lexer->YYText());
+		idents.insert(lexer->YYText());
 		current=(TOKEN) lexer->yylex();
 	}
-	if(current!=LBRACKET)
-		Error("caractère ']' attendu");
+	if(current!=COLON)
+		Error("caractère ':' attendu");
+	current=(TOKEN) lexer->yylex();
+	if(strcmp(lexer->YYText(),"BOOLEAN")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		type=BOOL;
+	}
+	else if(strcmp(lexer->YYText(),"INTEGER")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		type=UNSIGNED_INT;
+	}
+	else	
+		Error("type attendu");
+
+	for (set<string>::iterator it=idents.begin(); it!=idents.end(); ++it){
+	    cout << *it << ":\t.quad 0"<<endl;
+            DeclaredVariables[*it]=type;
+	}
+}
+
+
+// VarDeclarationPart := "VAR" VarDeclaration {";" VarDeclaration} "."
+void VarDeclarationPart(void)
+{
+	current=(TOKEN) lexer->yylex();
+	VarDeclaration();
+	while(current==SEMICOLON){
+		current=(TOKEN) lexer->yylex();
+		VarDeclaration();
+	}
+	if(current!=DOT)
+		Error("'.' attendu");
 	current=(TOKEN) lexer->yylex();
 }
 
@@ -546,10 +571,10 @@ void StatementPart(void){
 	current=(TOKEN) lexer->yylex();
 }
 
-// Program := [DeclarationPart] StatementPart
+// Program := [VarDeclarationPart] StatementPart
 void Program(void){
-	if(current==RBRACKET)
-		DeclarationPart();
+	if(strcmp(lexer->YYText(),"VAR")==0)
+		VarDeclarationPart();
 	StatementPart();	
 }
 
