@@ -32,7 +32,7 @@ using namespace std;
 enum OPREL {EQU, DIFF, INF, SUP, INFE, SUPE, WTFR};
 enum OPADD {ADD, SUB, OR, WTFA};
 enum OPMUL {MUL, DIV, MOD, AND ,WTFM};
-enum TYPE  {UNSIGNED_INT, BOOL, UNKNOWN_TYPE};
+enum TYPE  {UNSIGNED_INT, BOOL, UNKNOWN_TYPE, CHAR, DOUBLE};
 
 TOKEN current;				// Current token
 
@@ -77,38 +77,74 @@ void Error(string s){
 	
 		
 TYPE Identifier(void){
+	TYPE type;
+	if(!IsDeclared(lexer->YYText())){
+		Error(string("Erreur : Variable '") + lexer->YYText() + "' non déclarée");
+	}
+	type=DeclaredVariables[lexer->YYText()];
 	cout << "\tpush "<<lexer->YYText()<<endl;
 	current=(TOKEN) lexer->yylex();
-	return UNSIGNED_INT;
+	return type;
 }
 
 TYPE Number(void){
-	cout <<"\tpush $"<<atoi(lexer->YYText())<<endl;
+	double d;					// 64-bit float
+	unsigned int *i;			// pointer to a 32 bit unsigned int 
+	string	number=lexer->YYText();
+	if(number.find(".")==true){
+		// Floating point constant number
+		d=atof(lexer->YYText());
+		i=(unsigned int *) &d; // i points to the const double
+		//cout <<"\tpush $"<<*i<<"\t# Conversion of "<<d<<endl;
+		// Is equivalent to : 
+		cout <<"\tsubq $8,%rsp\t\t\t# allocate 8 bytes on stack's top"<<endl;
+		cout <<"\tmovl	$"<<*i<<", (%rsp)\t# Conversion of "<<d<<" (32 bit high part)"<<endl;
+		cout <<"\tmovl	$"<<*(i+1)<<", 4(%rsp)\t# Conversion of "<<d<<" (32 bit low part)"<<endl;
+		current=(TOKEN) lexer->yylex();
+		return DOUBLE;
+	}
+	else{ // Integer Constant
+		cout <<"\tpush $"<<atoi(lexer->YYText())<<endl;
+		current=(TOKEN) lexer->yylex();
+		return UNSIGNED_INT;
+	}
+	
+}
+
+TYPE CharConst(void){
+	cout<<"\tmovq $0, %rax"<<endl;
+	cout<<"\tmovb $"<<lexer->YYText()<<",%al"<<endl;
+	cout<<"\tpush %rax\t# push a 64-bit version of "<<lexer->YYText()<<endl;
 	current=(TOKEN) lexer->yylex();
-	return UNSIGNED_INT;
+	return CHAR;
 }
 
 TYPE Expression(void);			// Called by Term() and calls Term()
 
 TYPE Factor(void){
-	TYPE FactorType;
-	if(current==RPARENT){
-		current=(TOKEN) lexer->yylex();
-		FactorType = Expression();
-		if(current!=LPARENT)
-			Error("')' était attendu");		// ")" expected
+	TYPE type;
+	if (current == RPARENT) {
+		current = (TOKEN) lexer->yylex();
+		type = Expression();
+		if (current != LPARENT)
+			Error("')' était attendu");  // ")" expected
 		else
-			current=(TOKEN) lexer->yylex();
+			current = (TOKEN) lexer->yylex();
 	}
-	else 
-		if (current==NUMBER)
-			FactorType = Number();
-	     	else
-				if(current==ID)
-					FactorType = Identifier();
-				else
-					Error("'(' ou chiffre ou lettre attendue");
-	return FactorType;
+	else if (current == NUMBER) {
+		type = Number();
+	}
+	else if (current == ID) {
+		type = Identifier();
+	}
+	else if (current == CHARCONST) {
+		type = CharConst();
+	}
+	else {
+		Error("'(', ou constante ou variable attendue.");
+	}
+
+	return type;
 }
 
 // MultiplicativeOperator := "*" | "/" | "%" | "&&"
@@ -139,23 +175,53 @@ TYPE Term(void){
 		{
 			Error("Les 2 opérandes ne sont pas du même type.");
 		}
-		cout << "\tpop %rbx"<<endl;	// get first operand
-		cout << "\tpop %rax"<<endl;	// get second operand
 		switch(mulop){
 			case AND:
+				if(TermType2!=BOOL)
+					Error("type non booléen pour l'opérateur AND");
+				cout << "\tpop %rbx"<<endl;	// get first operand
+				cout << "\tpop %rax"<<endl;	// get second operand
 				cout << "\tmulq	%rbx"<<endl;	// a * b -> %rdx:%rax
 				cout << "\tpush %rax\t# AND"<<endl;	// store result
 				break;
 			case MUL:
-				cout << "\tmulq	%rbx"<<endl;	// a * b -> %rdx:%rax
-				cout << "\tpush %rax\t# MUL"<<endl;	// store result
+				if(TermType2!=UNSIGNED_INT&&TermType2!=DOUBLE)
+					Error("type non numérique pour la multiplication");
+				if(TermType2==UNSIGNED_INT){
+					cout << "\tpop %rbx"<<endl;	// get first operand
+					cout << "\tpop %rax"<<endl;	// get second operand
+					cout << "\tmulq	%rbx"<<endl;	// a * b -> %rdx:%rax
+					cout << "\tpush %rax\t# MUL"<<endl;	// store result
+				}
+				else{
+					cout<<"\tfldl	8(%rsp)\t"<<endl;
+					cout<<"\tfldl	(%rsp)\t# first operand -> %st(0) ; second operand -> %st(1)"<<endl;
+					cout<<"\tfmulp	%st(0),%st(1)\t# %st(0) <- op1 + op2 ; %st(1)=null"<<endl;
+					cout<<"\tfstpl 8(%rsp)"<<endl;
+					cout<<"\taddq	$8, %rsp\t# result on stack's top"<<endl; 
+				}
 				break;
 			case DIV:
-				cout << "\tmovq $0, %rdx"<<endl; 	// Higher part of numerator  
-				cout << "\tdiv %rbx"<<endl;			// quotient goes to %rax
-				cout << "\tpush %rax\t# DIV"<<endl;		// store result
+				if(TermType2!=UNSIGNED_INT&&TermType2!=DOUBLE)
+					Error("type non numérique pour la division");
+				if(TermType2==UNSIGNED_INT){
+					cout << "\tpop %rbx"<<endl;	// get first operand
+					cout << "\tpop %rax"<<endl;	// get second operand
+					cout << "\tmovq $0, %rdx"<<endl; 	// Higher part of numerator  
+					cout << "\tdiv %rbx"<<endl;			// quotient goes to %rax
+					cout << "\tpush %rax\t# DIV"<<endl;		// store result
+				}
+				else{
+					cout<<"\tfldl	(%rsp)\t"<<endl;
+					cout<<"\tfldl	8(%rsp)\t# first operand -> %st(0) ; second operand -> %st(1)"<<endl;
+					cout<<"\tfdivp	%st(0),%st(1)\t# %st(0) <- op1 + op2 ; %st(1)=null"<<endl;
+					cout<<"\tfstpl 8(%rsp)"<<endl;
+					cout<<"\taddq	$8, %rsp\t# result on stack's top"<<endl; 
+				}
 				break;
 			case MOD:
+				if(TermType2!=UNSIGNED_INT)
+					Error("type non entier pour le modulo");
 				cout << "\tmovq $0, %rdx"<<endl; 	// Higher part of numerator  
 				cout << "\tdiv %rbx"<<endl;			// remainder goes to %rdx
 				cout << "\tpush %rdx\t# MOD"<<endl;		// store result
@@ -193,22 +259,52 @@ TYPE SimpleExpression(void){
 		{
 			Error("Les 2 opérandes ne sont pas du même type.");
 		};
-		cout << "\tpop %rbx"<<endl;	// get first operand
-		cout << "\tpop %rax"<<endl;	// get second operand
 		switch(adop){
 			case OR:
-				cout << "\taddq	%rbx, %rax\t# OR"<<endl;// operand1 OR operand2
+				if(TermType2!=BOOL)
+					Error("opérande non booléenne pour l'opérateur OR");
+				cout << "\tpop %rbx"<<endl;	// get first operand
+				cout << "\tpop %rax"<<endl;	// get second operand
+				cout << "\torq	%rbx, %rax\t# OR"<<endl;// operand1 OR operand2
+				cout << "\tpush %rax"<<endl;			// store result
 				break;			
 			case ADD:
-				cout << "\taddq	%rbx, %rax\t# ADD"<<endl;	// add both operands
-				break;		
+				if(TermType2!=UNSIGNED_INT&&TermType2!=DOUBLE)
+					Error("opérande non numérique pour l'addition");
+				if(TermType2==UNSIGNED_INT){
+					cout << "\tpop %rbx"<<endl;	// get first operand
+					cout << "\tpop %rax"<<endl;	// get second operand
+					cout << "\taddq	%rbx, %rax\t# ADD"<<endl;	// add both operands
+					cout << "\tpush %rax"<<endl;			// store result
+				}
+				else{
+					cout<<"\tfldl	8(%rsp)\t"<<endl;
+					cout<<"\tfldl	(%rsp)\t# first operand -> %st(0) ; second operand -> %st(1)"<<endl;
+					cout<<"\tfaddp	%st(0),%st(1)\t# %st(0) <- op1 + op2 ; %st(1)=null"<<endl;
+					cout<<"\tfstpl 8(%rsp)"<<endl;
+					cout<<"\taddq	$8, %rsp\t# result on stack's top"<<endl; 
+				}
+				break;			
 			case SUB:	
-				cout << "\tsubq	%rbx, %rax\t# SUB"<<endl;	// substract both operands
-				break;
+				if(TermType2!=UNSIGNED_INT&&TermType2!=DOUBLE)
+					Error("opérande non numérique pour la soustraction");
+				if(TermType2==UNSIGNED_INT){
+					cout << "\tpop %rbx"<<endl;	// get first operand
+					cout << "\tpop %rax"<<endl;	// get second operand
+					cout << "\tsubq	%rbx, %rax\t# ADD"<<endl;	// add both operands
+					cout << "\tpush %rax"<<endl;			// store result
+				}
+				else{
+					cout<<"\tfldl	(%rsp)\t"<<endl;
+					cout<<"\tfldl	8(%rsp)\t# first operand -> %st(0) ; second operand -> %st(1)"<<endl;
+					cout<<"\tfsubp	%st(0),%st(1)\t# %st(0) <- op1 - op2 ; %st(1)=null"<<endl;
+					cout<<"\tfstpl 8(%rsp)"<<endl;
+					cout<<"\taddq	$8, %rsp\t# result on stack's top"<<endl; 
+				}
+				break;	
 			default:
 				Error("opérateur additif inconnu");
 		}
-		cout << "\tpush %rax"<<endl;			// store result
 	}
 	return TermType1;
 }
@@ -243,12 +339,35 @@ void VarDeclaration(void)
 		current=(TOKEN) lexer->yylex();
 		type=UNSIGNED_INT;
 	}
+	else if(strcmp(lexer->YYText(),"CHAR")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		type=CHAR;
+	}
+	else if(strcmp(lexer->YYText(),"DOUBLE")==0)
+	{
+		current=(TOKEN) lexer->yylex();
+		type=DOUBLE;
+	}
 	else	
 		Error("type attendu");
 
 	for (set<string>::iterator it=idents.begin(); it!=idents.end(); ++it){
-	    cout << *it << ":\t.quad 0"<<endl;
-            DeclaredVariables[*it]=type;
+	    switch(type){
+			case BOOL:
+			case UNSIGNED_INT:
+				cout << *it << ":\t.quad 0"<<endl;
+				break;
+			case DOUBLE:
+				cout << *it << ":\t.double 0.0"<<endl;
+				break;
+			case CHAR:
+				cout << *it << ":\t.byte 0"<<endl;
+				break;
+			default:
+				Error("type inconnu.");
+		};
+		DeclaredVariables[*it]=type;
 	}
 }
 
@@ -289,17 +408,27 @@ OPREL RelationalOperator(void){
 
 // Expression := SimpleExpression [RelationalOperator SimpleExpression]
 TYPE Expression(void){
-	TYPE type1, type2;
+	TYPE termType1, termType2;
 	OPREL oprel;
-	type1=SimpleExpression();
+	termType1=SimpleExpression();
 	if(current==RELOP){
 		oprel=RelationalOperator();
-		type2=SimpleExpression();
-		if(type2!=type1)
+		termType2=SimpleExpression();
+		if(termType2!=termType1)
 			Error("types incompatibles pour la comparaison");
-		cout << "\tpop %rax"<<endl;
-		cout << "\tpop %rbx"<<endl;
-		cout << "\tcmpq %rax, %rbx"<<endl;
+		if(termType1!=DOUBLE)
+		{
+			cout << "\tpop %rax"<<endl;
+			cout << "\tpop %rbx"<<endl;
+			cout << "\tcmpq %rax, %rbx"<<endl;
+		}
+		else{
+			cout<<"\tfldl	(%rsp)\t"<<endl;
+			cout<<"\tfldl	8(%rsp)\t# first operand -> %st(0) ; second operand -> %st(1)"<<endl;
+			cout<<"\t addq $16, %rsp\t# 2x pop nothing"<<endl;
+			cout<<"\tfcomip %st(1)\t\t# compare op1 and op2 -> %RFLAGS and pop"<<endl;
+			cout<<"\tfaddp %st(1)\t# pop nothing"<<endl;
+		}
 		switch(oprel){
 			case EQU:
 				cout << "\tje Vrai"<<++TagNumber<<"\t# If equal"<<endl;
@@ -328,14 +457,14 @@ TYPE Expression(void){
 		cout << "Suite"<<TagNumber<<":"<<endl;
 		return BOOL;
 	}
-	return type1;
+	return termType1;
 }
 
 
 // AssignementStatement := Identifier ":=" Expression
 void AssignementStatement(void){
+	TYPE type1, type2;
 	string variable;
-	TYPE type1,type2;
 	if(current!=ID)
 		Error("Identificateur attendu");
 	if(!IsDeclared(lexer->YYText())){
@@ -343,34 +472,71 @@ void AssignementStatement(void){
 		exit(-1);
 	}
 	variable=lexer->YYText();
-	type1 = Identifier();
-	//current=(TOKEN) lexer->yylex();
+	type1=DeclaredVariables[variable];
+	current=(TOKEN) lexer->yylex();
 	if(current!=ASSIGN)
 		Error("caractères ':=' attendus");
 	current=(TOKEN) lexer->yylex();
-	type2 = Expression();
-	if (type1!=type2)
-		Error("C'est pas le même type chef.");
-	cout << "\tpop "<<variable<<endl;
+	type2=Expression();
+	if(type2!=type1){
+		cerr<<"Type variable "<<type1<<endl;
+		cerr<<"Type Expression "<<type2<<endl;
+		Error("types incompatibles dans l'affectation");
+	}
+	if(type1==CHAR){
+		cout << "\tpop %rax"<<endl;
+		cout << "\tmovb %al,"<<variable<<endl;
+	}
+	else
+		cout << "\tpop "<<variable<<endl;
 }
 
 void Statement(void);
 
 
-void DisplayStatement(void)
-{
-	if(strcmp(lexer->YYText(),"DISPLAY")==0)
-	{
-		current=(TOKEN) lexer->yylex();
-	}
-	else 
-		Error("DISPLAY attendu.");
-	Expression();
-	cout << "\tpop %rdx # The value to be displayed"<< endl;
-	cout << "\tmovq $FormatString1, %rsi    # \"%llu\\n\""<<endl;
-	cout << "\tmovl    $1, %edi"<<endl;
-	cout <<"\tmovl    $0, %eax"<<endl;
-	cout<<"\tcall    __printf_chk@PLT"<<endl;
+void DisplayStatement(void){
+	enum TYPE type;
+	unsigned long long tag=++TagNumber;
+	current=(TOKEN) lexer->yylex();
+	type=Expression();
+	switch(type){
+	case UNSIGNED_INT:
+		cout << "\tpop %rsi\t# The value to be displayed"<<endl;
+		cout << "\tmovq $FormatString1, %rdi\t# \"%llu\\n\""<<endl;
+		cout << "\tmovl	$0, %eax"<<endl;
+		cout << "\tcall	printf@PLT"<<endl;
+		break;
+	case BOOL:
+			cout << "\tpop %rdx\t# Zero : False, non-zero : true"<<endl;
+			cout << "\tcmpq $0, %rdx"<<endl;
+			cout << "\tje False"<<tag<<endl;
+			cout << "\tmovq $TrueString, %rdi\t# \"TRUE\\n\""<<endl;
+			cout << "\tjmp Next"<<tag<<endl;
+			cout << "False"<<tag<<":"<<endl;
+			cout << "\tmovq $FalseString, %rdi\t# \"FALSE\\n\""<<endl;
+			cout << "Next"<<tag<<":"<<endl;
+			cout << "\tcall	puts@PLT"<<endl;
+			break;
+	case DOUBLE:
+			cout << "\tmovsd	(%rsp), %xmm0\t\t# &stack top -> %xmm0"<<endl;
+			cout << "\tsubq	$16, %rsp\t\t# allocation for 3 additional doubles"<<endl;
+			cout << "\tmovsd %xmm0, 8(%rsp)"<<endl;
+			cout << "\tmovq $FormatString2, %rdi\t# \"%lf\\n\""<<endl;
+			cout << "\tmovq	$1, %rax"<<endl;
+			cout << "\tcall	printf"<<endl;
+			cout << "nop"<<endl;
+			cout << "\taddq $24, %rsp\t\t\t# pop nothing"<<endl;
+			break;
+	case CHAR:
+			cout<<"\tpop %rsi\t\t\t# get character in the 8 lowest bits of %si"<<endl;
+			cout << "\tmovq $FormatString3, %rdi\t# \"%c\\n\""<<endl;
+			cout << "\tmovl	$0, %eax"<<endl;
+			cout << "\tcall	printf@PLT"<<endl;
+			break;
+	default:
+			Error("DISPLAY ne fonctionne pas pour ce type de donnée.");
+		}
+
 }
 
 // BlockStatement := "BEGIN" Statement { ";" Statement } "END"
@@ -582,7 +748,11 @@ int main(void){	// First version : Source code on standard input and assembly co
 	// Header for gcc assembler / linker
 	cout << "\t\t\t# This code was produced by the CERI Compiler"<<endl;
 	cout << "\t.data"<<endl;
-	cout << "FormatString1:    .string \"%llu\\n\n\"    # used by printf to display 64-bit unsigned integers"<<endl;
+	cout << "FormatString1:\t.string \"%llu\"\n\t# used by printf to display 64-bit unsigned integers"<<endl; 
+	cout << "FormatString2:\t.string \"%lf\"\n\t# used by printf to display 64-bit floating point numbers"<<endl; 
+	cout << "FormatString3:\t.string \"%c\"\n\t# used by printf to display a 8-bit single character"<<endl; 
+	cout << "TrueString:\t.string \"TRUE\"\t# used by printf to display the boolean value TRUE"<<endl; 
+	cout << "FalseString:\t.string \"FALSE\"\t# used by printf to display the boolean value FALSE"<<endl; 
 	// Let's proceed to the analysis and code production
 	current=(TOKEN) lexer->yylex();
 	Program();
