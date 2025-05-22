@@ -23,7 +23,7 @@ charconst	\'\\?.\'
 ws      [ \t\n\r]+
 alpha   [A-Za-z]
 digit   [0-9]
-number  {digit}+[.]{digit}+
+number  {digit}+(\.{digit}+)?
 id	{alpha}({alpha}|{digit})*
 keyword	("IF"|"THEN"|"ELSE"|"WHILE"|"DO"|"BEGIN"|"END"|"FOR"|"TO"|"DOWNTO"|"DISPLAY"|"VAR")
 addop	(\+|\-|\|\|)

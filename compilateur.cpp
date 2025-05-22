@@ -428,7 +428,7 @@ TYPE Expression(void){
 			cout<<"\t addq $16, %rsp\t# 2x pop nothing"<<endl;
 			cout<<"\tfcomip %st(1)\t\t# compare op1 and op2 -> %RFLAGS and pop"<<endl;
 			cout<<"\tfaddp %st(1)\t# pop nothing"<<endl;
-		}
+		} 
 		switch(oprel){
 			case EQU:
 				cout << "\tje Vrai"<<++TagNumber<<"\t# If equal"<<endl;
@@ -647,7 +647,10 @@ void ForStatement(void)
 		Error("DO attendu.");
 	cout << "\tpush " << assignVariable << endl;
 	cout << "\tpop %rax"<<"\t# "<<endl;
-	if(order) cout << "\tsubq $"<<step<<", %rax" << endl;
+	if(order) 
+	{
+		cout << "\tsubq $"<<step<<", %rax" << endl;
+	}
 	else cout << "\taddq $"<<step<<", %rax" << endl;
 	cout << "\tpush %rax" << endl;
 	cout << "\tpop " << assignVariable << endl;
@@ -748,9 +751,9 @@ int main(void){	// First version : Source code on standard input and assembly co
 	// Header for gcc assembler / linker
 	cout << "\t\t\t# This code was produced by the CERI Compiler"<<endl;
 	cout << "\t.data"<<endl;
-	cout << "FormatString1:\t.string \"%llu\"\n\t# used by printf to display 64-bit unsigned integers"<<endl; 
-	cout << "FormatString2:\t.string \"%lf\"\n\t# used by printf to display 64-bit floating point numbers"<<endl; 
-	cout << "FormatString3:\t.string \"%c\"\n\t# used by printf to display a 8-bit single character"<<endl; 
+	cout << "FormatString1:\t.string \"%llu\"\t# used by printf to display 64-bit unsigned integers"<<endl; 
+	cout << "FormatString2:\t.string \"%lf\"\t# used by printf to display 64-bit floating point numbers"<<endl; 
+	cout << "FormatString3:\t.string \"%c\"\t# used by printf to display a 8-bit single character"<<endl; 
 	cout << "TrueString:\t.string \"TRUE\"\t# used by printf to display the boolean value TRUE"<<endl; 
 	cout << "FalseString:\t.string \"FALSE\"\t# used by printf to display the boolean value FALSE"<<endl; 
 	// Let's proceed to the analysis and code production
@@ -765,10 +768,3 @@ int main(void){	// First version : Source code on standard input and assembly co
 	}
 
 }
-		
-			
-
-
-
-
-

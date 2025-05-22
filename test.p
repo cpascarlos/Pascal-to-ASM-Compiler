@@ -1,5 +1,8 @@
 VAR
-    a,b,c : DOUBLE;
+    a,b,c : INTEGER;
     d : CHAR.
-d := 's';
-DISPLAY d.
+FOR a:=11 DOWNTO a<=0 STEP 2 DO
+    BEGIN
+        DISPLAY a;
+        DISPLAY '\n';
+    END.
