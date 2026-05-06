@@ -91,7 +91,7 @@ TYPE Number(void){
 	double d;					// 64-bit float
 	unsigned int *i;			// pointer to a 32 bit unsigned int 
 	string	number=lexer->YYText();
-	if(number.find(".")==true){
+	if(number.find(".")!=string::npos){
 		// Floating point constant number
 		d=atof(lexer->YYText());
 		i=(unsigned int *) &d; // i points to the const double
@@ -524,7 +524,7 @@ void DisplayStatement(void){
 			cout << "\tmovq $FormatString2, %rdi\t# \"%lf\\n\""<<endl;
 			cout << "\tmovq	$1, %rax"<<endl;
 			cout << "\tcall	printf"<<endl;
-			cout << "nop"<<endl;
+			//cout << "nop"<<endl;
 			cout << "\taddq $24, %rsp\t\t\t# pop nothing"<<endl;
 			break;
 	case CHAR:
@@ -602,6 +602,7 @@ void ForStatement(void)
 	unsigned long ForTag=TagNumber;
 	bool order = false; // false = TO | true = DOWNTO
 	string step = "1";
+	TYPE steptype = UNSIGNED_INT;
 	if(strcmp(lexer->YYText(),"FOR")==0)
 	{
 		current=(TOKEN) lexer->yylex();
@@ -635,6 +636,7 @@ void ForStatement(void)
 	{
 		current=(TOKEN) lexer->yylex();
 		step = lexer->YYText();
+		if(step.find(".")!=string::npos) Error("Le pas doit être un entier.");
 		current=(TOKEN) lexer->yylex();
 	}
 	if(strcmp(lexer->YYText(),"DO")==0)
@@ -647,21 +649,27 @@ void ForStatement(void)
 		Error("DO attendu.");
 	cout << "\tpush " << assignVariable << endl;
 	cout << "\tpop %rax"<<"\t# "<<endl;
-	if(order) 
+	if(steptype==UNSIGNED_INT)
 	{
-		cout << "\tsubq $"<<step<<", %rax" << endl;
+		if(order) 
+		{
+			cout << "\tcmpq $"<<step<<", %rax"<<endl;
+			cout << "\tjb Fin"<<ForTag<<"\t# On termine la boucle si il n'y a pas de quoi faire un pas de plus"<<endl;
+			cout << "\tsubq $"<<step<<", %rax" << endl;
+		}
+		else cout << "\taddq $"<<step<<", %rax" << endl;
+		cout << "\tpush %rax" << endl;
+		cout << "\tpop " << assignVariable << endl;
 	}
-	else cout << "\taddq $"<<step<<", %rax" << endl;
-	cout << "\tpush %rax" << endl;
-	cout << "\tpop " << assignVariable << endl;
 	cout << "\tjnz Debut"<<ForTag<<"\t# On recommence la boucle"<<endl;
 	cout << "Fin"<<ForTag<<":"<<endl;
 }
 
 
 // IfStatement := "IF" Expression "THEN" Statement [ "ELSE" Statement ]
-void IfStatement()
+void IfStatement(void)
 {
+	int IfTag = ++TagNumber;
 	TYPE typeexp;
 	if(strcmp(lexer->YYText(),"IF")==0)
 	{
@@ -674,33 +682,230 @@ void IfStatement()
 		Error("Expression non booléenne");
 	cout << "\tpop %rax"<<"\t# Je prends le résultat de ma comparaison"<<endl;
 	cout << "\tcmpq $0, %rax"<<"\t# 0-0=0 | 0-(tout sauf 0)!=0"<<endl;
-	cout << "\tjnz Vrai"<<++TagNumber<<"\t# If not Zero"<<endl;
-	cout << "\tjmp Suite"<<TagNumber<<endl;
+	cout << "\tjnz Vrai"<<IfTag<<"\t# If not Zero"<<endl;
+	cout << "\tjmp Suite"<<IfTag<<endl;
 	if(strcmp(lexer->YYText(),"THEN")==0)
 	{
 		current=(TOKEN) lexer->yylex();
-		cout << "Vrai"<<TagNumber<<": \t\t\t# True"<<endl;
+		cout << "Vrai"<<IfTag<<": \t\t\t# True"<<endl;
 		Statement();
-		cout << "\tjmp Fin"<<TagNumber<<endl;
+		cout << "\tjmp Fin"<<IfTag<<endl;
 	}
 	else
 		Error("THEN attendu après le IF...");
 
 	if(strcmp(lexer->YYText(),"ELSE")==0)
 	{
-		cout << "Suite"<<TagNumber<<":"<<endl;
+		cout << "Suite"<<IfTag<<":"<<endl;
 		current=(TOKEN) lexer->yylex();
 		Statement();
-		cout << "\tjmp Fin"<<TagNumber<<endl;
+		cout << "\tjmp Fin"<<IfTag<<endl;
 	}
 	else 
 	{
-		cout << "Suite"<<TagNumber<<": \t\t\t# Pas de ELSE, on passe."<<endl;
-		cout << "\tjmp Fin"<<TagNumber<<endl;
+		cout << "Suite"<<IfTag<<": \t\t\t# Pas de ELSE, on passe."<<endl;
+		cout << "\tjmp Fin"<<IfTag<<endl;
 	}
-	cout << "Fin"<<TagNumber<<":"<<endl;
+	cout << "Fin"<<IfTag<<":"<<endl;
 
 }
+
+
+TYPE Constant()
+{
+	if(current==NUMBER)
+		return Number();
+	else
+	{
+		current = (TOKEN) lexer->yylex();
+		return BOOL;
+	}
+		
+}
+
+struct CaseLabel {
+	const char* value;
+	unsigned long index;
+};
+
+CaseLabel caseLabels[100];
+int caseLabelCount = 0;
+
+// <case label list> ::= <constant> {, <constant> }
+int CaseLabelList(TYPE typeexp, unsigned long index)
+{
+	while (true)
+	{
+		const char* valText = strdup(lexer->YYText()); // strdup pour copier la valeur
+		TYPE typeconst = Constant();
+		if(typeconst != typeexp)
+			Error("Les types sont incompatibles pour l'opération.");
+
+		if (caseLabelCount >= 100)
+			Error("Trop de labels dans le CASE.");
+
+		caseLabels[caseLabelCount].value = valText;
+		caseLabels[caseLabelCount].index = index;
+		caseLabelCount++;
+
+		if (current != COMMA)
+			break;
+
+		current = (TOKEN) lexer->yylex();
+	}
+	return 0;
+}
+
+
+
+// <case list element> ::= <case label list> : <statement> | <empty>
+void CaseListElement(TYPE typeexp, unsigned long index, const char* endLabel)
+{
+	CaseLabelList(typeexp, index);
+
+	if (current != COLON)
+		Error("':' attendu après les constantes.");
+	current = (TOKEN) lexer->yylex();
+
+	cout << "Cas" << index << ":\n";
+
+	if (current == KEYWORD)
+		Statement();
+	else
+		Error("Statement attendu dans le CASE.");
+
+	cout << "\tjmp " << endLabel << "\n";
+}
+
+
+
+
+
+
+// <case statement> ::= case <expression> of <case list element> {; <case list element> } end
+void CaseStatement(void)
+{
+	int casecomp = TagNumber;
+	TYPE typeexp;
+	static char endLabel[64];
+
+	TagNumber++;
+	snprintf(endLabel, sizeof(endLabel), "FinCase%lu", TagNumber);  // Remplacé proprement sprintf par snprintf
+	unsigned long baseLabel = TagNumber;
+	unsigned long labelCount = 0;
+	caseLabelCount = 0; // Reset la liste des labels
+
+	// Vérification syntaxique
+	if (strcmp(lexer->YYText(), "CASE") == 0)
+		current = (TOKEN) lexer->yylex();
+	else
+		Error("CASE attendu.");
+
+	// Évaluation de l'expression
+	typeexp = Expression();
+	if (typeexp == UNSIGNED_INT)
+		cout << "\tpop %rax\t# Valeur de l'expression à comparer (entier)\n";
+	else if (typeexp == DOUBLE)
+	{
+		cout << "\tfldl (%rsp)\t# Charge le double depuis la pile\n";
+		cout << "\tsubq $8, %rsp\t# Espace temporaire pour stockage\n";
+		cout << "\tfstpl (%rsp)\t# Sauvegarde le double dans la pile\n";
+		cout << "\tpop %rax\t# Récupère le bit pattern du double dans %rax\n";
+	}
+
+	if (strcmp(lexer->YYText(), "OF") == 0)
+		current = (TOKEN) lexer->yylex();
+	else
+		Error("OF attendu.");
+
+	// Analyse et enregistrement des blocs
+	labelCount++;
+	cout << "\njmp CaseComp" << casecomp << "\n";
+	CaseListElement(typeexp, baseLabel + labelCount, endLabel);
+
+	while (current == SEMICOLON)
+	{
+		current = (TOKEN) lexer->yylex();
+		labelCount++;
+		CaseListElement(typeexp, baseLabel + labelCount, endLabel);
+	}
+
+	if (strcmp(lexer->YYText(), "END") == 0)
+	{
+		current = (TOKEN) lexer->yylex();
+	}
+	else
+		Error("END attendu.");
+
+	// Comparaison centralisée – À placer avant les blocs
+	cout << "# Comparaison centralisée\n";
+	cout << "CaseComp" << casecomp << ":\n";
+	if(typeexp == UNSIGNED_INT)
+	{
+		for (int i = 0; i < caseLabelCount; ++i)
+		{
+			cout << "\tcmpq $" << caseLabels[i].value << ", %rax\n";
+			cout << "\tje Cas" << caseLabels[i].index << "\n";
+		}
+	}
+	else if(typeexp == DOUBLE)
+	{
+		cout << "\tsubq $8, %rsp\t# Alloue 8 octets pour %rax\n";
+		cout << "\tmovq %rax, (%rsp)\t# Copie %rax (le double à tester) en mémoire\n";
+		cout << "\tfldl (%rsp)\t# Charge la valeur à tester dans %st(0)\n";
+	
+		for (int i = 0; i < caseLabelCount; ++i)
+		{
+			double d = atof(caseLabels[i].value);
+			unsigned int* in = (unsigned int*) &d;
+		
+			cout << "\n\t# ==== Comparaison avec " << d << " ====\n";
+			cout << "\tsubq $8, %rsp\t# Alloue 8 octets pour la constante " << d << "\n";
+			cout << "\tmovl $" << in[0] << ", (%rsp)\t# Partie basse (low)\n";
+			cout << "\tmovl $" << in[1] << ", 4(%rsp)\t# Partie haute (high)\n";
+			cout << "\tfldl (%rsp)\t# Charge la constante dans %st(0)\n";
+			cout << "\tfcomip %st(1)\t# Compare constante avec valeur testée\n";
+			cout << "\tfstp %st(0)\t# Vide la constante de la pile\n";
+			cout << "\taddq $8, %rsp\t# Libère la mémoire temporaire\n";
+			cout << "\tje Cas" << caseLabels[i].index << "\n";
+		}
+	
+		cout << "\tfstp %st(0)\t# Vide la valeur testée (%rax)\n";
+		cout << "\taddq $8, %rsp\t# Libère la mémoire de %rax\n";
+	}
+	else if(typeexp == BOOL)
+	{
+		for (int i = 0; i < caseLabelCount; ++i)
+		{
+			if (strcmp(caseLabels[i].value, "TRUE") == 0)
+			{
+				cout << "\tpop %rax\t# \n";
+				cout << "\tcmpq $0, %rax\t# Comparaison avec TRUE\n";
+				cout << "\tjne Cas" << caseLabels[i].index << "\n";
+				cout << "\tpush %rax\t# \n";
+			}
+			else if (strcmp(caseLabels[i].value, "FALSE") == 0)
+			{
+				cout << "\tpop %rax\t# \n";
+				cout << "\tcmpq $0, %rax\t# Comparaison avec FALSE\n";
+				cout << "\tje Cas" << caseLabels[i].index << "\n";
+				cout << "\tpush %rax\t# \n";
+			}
+			else
+				Error("Valeur booléenne attendue (TRUE/FALSE)");
+		}
+
+	}
+
+	cout << "\tjmp " << endLabel << "\n";
+
+	// Fin de case
+	cout << endLabel << ":\n";
+}
+
+
+
+
 
 // Statement := AssignementStatement | IfStatement | WhileStatement | ForStatement | BlockStatement
 void Statement(void)
@@ -719,6 +924,8 @@ void Statement(void)
 			ForStatement();
 		else if(strcmp(lexer->YYText(),"DISPLAY")==0)
 			DisplayStatement();
+		else if(strcmp(lexer->YYText(),"CASE")==0)
+			CaseStatement();
 	}
 	else
 		Error("Statement attendu...");

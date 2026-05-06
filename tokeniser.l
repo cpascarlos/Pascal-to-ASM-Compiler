@@ -19,13 +19,15 @@ using namespace std;
 %option c++
 %option yylineno
 
+true ("TRUE")
+false ("FALSE")
 charconst	\'\\?.\'
 ws      [ \t\n\r]+
 alpha   [A-Za-z]
 digit   [0-9]
 number  {digit}+(\.{digit}+)?
 id	{alpha}({alpha}|{digit})*
-keyword	("IF"|"THEN"|"ELSE"|"WHILE"|"DO"|"BEGIN"|"END"|"FOR"|"TO"|"DOWNTO"|"DISPLAY"|"VAR")
+keyword	("IF"|"THEN"|"ELSE"|"WHILE"|"DO"|"BEGIN"|"END"|"FOR"|"TO"|"DOWNTO"|"DISPLAY"|"VAR"|"CASE"|"OF")
 addop	(\+|\-|\|\|)
 mulop	(\*|\/|%|\&\&)
 relop	(\<|\>|"=="|\<=|\>=|!=)
@@ -33,6 +35,8 @@ unknown [^\"A-Za-z0-9 \n\r\t\(\)\<\>\=\!\%\&\|\}\-\;\.]+
 
 %%
 
+{true}	return TRUE;
+{false}	return FALSE;
 {keyword}	return KEYWORD;
 {addop}		return ADDOP;
 {mulop}		return MULOP;
